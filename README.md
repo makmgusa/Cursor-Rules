@@ -13,7 +13,7 @@ Any time rules are updated in this repo, commit and push the changes, then run s
 Projects import this repo at:
 `.cursor/rules/imported/Cursor-Rules`
 
-This repo is the only place the rules are versioned. The clone script adds `.cursor/rules/imported/` to each project's `.git/info/exclude` so project repos do not track the imports. If a project still tracks files from an older copied import, the script prints the `git rm -r --cached` command to stop tracking them.
+This repo is the only place the rules are versioned. The clone script adds `.cursor/rules/imported/` to each project's `.git/info/exclude` so project repos do not track the imports. Cursor loads rules using gitignore and ignores `.cursorignore` re-includes, so the script also writes a `.rgignore` at the project root containing `!.cursor/rules/imported/` (also excluded locally). Without it, the agent does not load the rules. Run Developer: Reload Window after adding it. See [this forum thread](https://forum.cursor.com/t/cannot-git-ignore-cloned-rules-repo/179627). If a project still tracks files from an older copied import, the script prints the `git rm -r --cached` command to stop tracking them.
 
 After updating rules in this repo, commit and push the changes, then run:
 `./sync-cursor-rules.sh`

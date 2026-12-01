@@ -29,6 +29,7 @@ projects_root="${1:-$HOME/Code}"
 imports_path=".cursor/rules/imported"
 rules_path="$imports_path/Cursor-Rules"
 exclude_pattern="/$imports_path/"
+rgignore_pattern="!$imports_path/"
 
 if [[ ! -d "$projects_root" ]]; then
   printf 'Projects root not found: %s\n' "$projects_root" >&2
@@ -75,18 +76,29 @@ convert_copy_to_clone() {
   return 1
 }
 
+add_line_once() {
+  local file="$1"
+  local line="$2"
+
+  if ! grep -qxF -- "$line" "$file" 2>/dev/null; then
+    printf '%s\n' "$line" >>"$file"
+  fi
+}
+
 # Imports are not versioned in project repos. Exclude them locally, without
-# editing any tracked file in the project.
-ensure_excluded() {
+# editing any tracked file in the project. Cursor loads rules using .gitignore
+# and ignores .cursorignore re-includes, but it reads .rgignore, so .rgignore
+# re-includes the imports. .rgignore is excluded locally as well.
+ensure_local_ignores() {
   local repo="$1"
   local exclude_file
 
   exclude_file="$(git -C "$repo" rev-parse --path-format=absolute --git-path info/exclude)"
   mkdir -p -- "$(dirname -- "$exclude_file")"
 
-  if ! grep -qxF "$exclude_pattern" "$exclude_file" 2>/dev/null; then
-    printf '%s\n' "$exclude_pattern" >>"$exclude_file"
-  fi
+  add_line_once "$exclude_file" "$exclude_pattern"
+  add_line_once "$exclude_file" "/.rgignore"
+  add_line_once "$repo/.rgignore" "$rgignore_pattern"
 }
 
 # Print a hint when the project repo still tracks files from an older copied import.
@@ -132,7 +144,7 @@ for repo in "${project_repos[@]}"; do
 
   if [[ -e "$target_dir/.git" ]]; then
     ((already_cloned += 1))
-    ensure_excluded "$repo"
+    ensure_local_ignores "$repo"
     if [[ -n "$(git -C "$repo" ls-files -- "$imports_path")" ]]; then
       printf '\n%s\n' "$repo"
       hint_if_tracked "$repo"
@@ -147,7 +159,7 @@ for repo in "${project_repos[@]}"; do
     if ask_yes_no "Clone Cursor-Rules into this repo?"; then
       if clone_rules "$target_dir"; then
         ((cloned += 1))
-        ensure_excluded "$repo"
+        ensure_local_ignores "$repo"
         printf 'Result: cloned\n'
       else
         ((failed += 1))
@@ -165,7 +177,7 @@ for repo in "${project_repos[@]}"; do
     if ask_yes_no "Replace copied rules with a cloned repo (no backup is kept)?"; then
       if convert_copy_to_clone "$target_dir"; then
         ((converted += 1))
-        ensure_excluded "$repo"
+        ensure_local_ignores "$repo"
         printf 'Result: converted\n'
         hint_if_tracked "$repo"
       else
