@@ -5,3 +5,4 @@ alwaysApply: true
 - If a request would cause a significant update to one or more files, ask before updating the files.
 - In documentation, write the desired behavior. "Do not", "don't", and "never" belong only on real constraints (safety, security, invariants).
 - Keep docs focused on current decisions, active work, verified results, and alternatives with continuing value. Skip absent technologies, unused tools, rejected options, and cleanup ideas when they are only context completion. Preserve failed or costly designs when they explain a decision, prevent repeating known work, or remain a viable alternative for later. Record a replaced design once, beside the earlier design, as what replaced it and why.
+- For facts that come from outside the project, such as limits, thresholds, specs, API behavior, and version details look them up in an official or primary source before stating them. Do not answer from memory. Use web search or fetch the official docs.
